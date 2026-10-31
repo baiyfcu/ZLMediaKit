@@ -204,6 +204,14 @@ void RtpServer::start(uint16_t local_port, const char *local_ip, const MediaTupl
         rtp_socket = nullptr;
     }
 
+    _on_cleanup = [rtp_socket]() {
+        if (rtp_socket) {
+            // 去除循环引用  [AUTO-TRANSLATED:9afaed31]
+            // Remove circular references
+            rtp_socket->setOnRead(nullptr);
+        }
+    };
+
     TcpServer::Ptr tcp_server;
     if (tcp_mode == PASSIVE || tcp_mode == ACTIVE) {
         auto processor = helper ? helper->getProcess() : nullptr;
@@ -226,14 +234,6 @@ void RtpServer::start(uint16_t local_port, const char *local_ip, const MediaTupl
             throw std::runtime_error(StrPrinter << "tcp主动模式时必需指定流id");
         }
     }
-
-    _on_cleanup = [rtp_socket]() {
-        if (rtp_socket) {
-            // 去除循环引用  [AUTO-TRANSLATED:9afaed31]
-            // Remove circular references
-            rtp_socket->setOnRead(nullptr);
-        }
-    };
 
     _tcp_server = tcp_server;
     _udp_server = udp_server;
